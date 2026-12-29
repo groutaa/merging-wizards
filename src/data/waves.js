@@ -1,0 +1,15 @@
+// Each entry is [enemy type, count, spawn gap in seconds].
+export const WAVES = [null,
+  [['runner', 8, .9]], [['runner', 12, .8]], [['swarm', 20, .45]],
+  [['runner', 10, .6], ['swarm', 10, .4]], [['armored', 3, 1.4], ['runner', 8, .7]],
+  [['swarm', 15, .35], ['swarm', 15, .35]], [['armored', 4, 1.3], ['healer', 1, 1]],
+  [['runner', 16, .55], ['armored', 2, 1.2]],
+  [['swarm', 12, .4], ['runner', 8, .6], ['flyer', 3, 1]],
+  [['boss', 1, 1], ['healer', 3, 2]], [['flyer', 10, .8]], [['splitter', 8, .9]],
+  [['flyer', 8, .7], ['runner', 12, .5]], [['regen', 6, 1.1]], [['cloaked', 10, .8]],
+  [['armored', 6, 1.1], ['healer', 2, 1.5], ['swarm', 16, .35]],
+  [['flyer', 8, .7], ['cloaked', 6, .8], ['splitter', 6, .9]],
+  [['regen', 6, 1], ['cloaked', 8, .7]],
+  [['runner', 14, .45], ['armored', 5, 1], ['flyer', 6, .7], ['healer', 2, 1.5], ['cloaked', 6, .7]],
+  [['boss', 1, 1], ['swarm', 20, .4], ['healer', 3, 2]],
+];
