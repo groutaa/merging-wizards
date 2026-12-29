@@ -11,7 +11,7 @@
  button:disabled{opacity:.4;cursor:default}.fire{background:#ff7a45}.ice{background:#7fd4ff}.bolt{background:#ffe066}
  .main{background:#8be28b}select{padding:7px;border-radius:8px}
  canvas{background:#242838;border-radius:12px;max-width:96vw;height:auto;touch-action:manipulation}
- #msg{min-height:22px;color:#ffe9a8}#help{font-size:13px;opacity:.85;max-width:760px;margin:6px auto 16px;line-height:1.6}
+ #msg{min-height:22px;color:#ffe9a8}#preview{min-height:20px;font-size:14px;color:#c8f7c5;margin:2px auto;max-width:760px;line-height:1.5}#help{font-size:13px;opacity:.85;max-width:760px;margin:6px auto 16px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -34,6 +34,7 @@
   <select id="targeting"><option value="first">ראשון</option><option value="strong">חזק</option><option value="fast">מהיר</option></select>
  </label>
 </div>
+<div id="preview"></div>
 <div id="msg">בחר משבצת ריקה וזמן קוסם, או פשוט זמן — ייכנס למשבצת הפנויה הראשונה.</div>
 <canvas id="game" width="720" height="480"></canvas>
 <div id="help">
@@ -75,6 +76,13 @@ const MERGE={ 'fire+fire':'eruption','ice+ice':'freeze','lightning+lightning':'c
  'fire+ice':'steam','ice+fire':'steam','fire+lightning':'plasma','lightning+fire':'plasma',
  'ice+lightning':'shatter','lightning+ice':'shatter'};
 
+const MERGE_INFO={
+ eruption:'רווח: נזק אזורי ודחיפה · ויתור: אטי, קצר, מפספס מעופפים',
+ freeze:'רווח: הקפאה 0.7 שנ׳ · ויתור: נזק נמוך, חסינות 2.5 שנ׳ למטרה',
+ chain:'רווח: פוגע ב־4 מטרות · ויתור: חלש מול משוריין יחיד',
+ steam:'רווח: שריפה+האטה וחשיפת מוסווים · ויתור: נזק מיידי נמוך',
+ plasma:'רווח: פרץ 45 למטרה · ויתור: הכי קצר ואטי',
+ shatter:'רווח: +50% נגד מואט/קפוא · ויתור: תלוי בהכנת קרח'};
 const ENEMY={
  runner:{name:'רץ',icon:'🏃',hp:36,speed:1.4,reward:4,lives:1,color:'#e2e2e2'},
  swarm:{name:'נחיל',icon:'🐜',hp:14,speed:1.0,reward:2,lives:1,color:'#b8e986'},
@@ -101,7 +109,7 @@ const WAVES=[null,
 
 let gold=120,lives=20,wave=0,speedMul=1,paused=false,over=false;
 let slots=SLOT_DEFS.map(([c,r,aff])=>({c,r,aff,x:(c+.5)*TILE,y:(r+.5)*TILE,wiz:null}));
-let enemies=[],shots=[],queue=[],spawnTimer=0,waveActive=false,selected=-1,freezeCd=0,globalFreeze=0;
+let enemies=[],shots=[],queue=[],spawnTimer=0,waveActive=false,selected=-1,hover=-1,freezeCd=0,globalFreeze=0,previewCache='';
 const $=id=>document.getElementById(id);
 function msg(t){$('msg').textContent=t;}
 function waveDesc(n){if(n>20)return'אינסוף — הכול מעורב, חזק יותר';
@@ -135,6 +143,39 @@ function spawn(type,dist){
  enemies.push({type,hp:base.hp*hpMul,maxHp:base.hp*hpMul,dist:dist||0,
   reward:Math.round(base.reward*Math.pow(1.03,wave-1)),slow:0,slowT:0,frozen:0,immune:0,
   burn:0,burnT:0,revealed:0,healCd:0});}
+
+function mergeResult(a,b){if(!a||!b||WIZ[a].merged||WIZ[b].merged)return null;return MERGE[a+'+'+b]||null;}
+function partnersOf(i){const s=slots[i];if(!s||!s.wiz||WIZ[s.wiz.type].merged)return[];
+ return slots.map((o,j)=>j).filter(j=>j!==i&&slots[j].wiz&&mergeResult(s.wiz.type,slots[j].wiz.type));}
+function resultRange(slot,type){let r=WIZ[type].range;
+ if(slot.aff==='high'&&/lightning|chain|shatter|plasma/.test(type))r+=.6;return r;}
+function slotAtEvent(e){const r=cv.getBoundingClientRect();
+ const x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
+ return slots.findIndex(s=>Math.hypot(s.x-x,s.y-y)<TILE*.55);}
+cv.onmousemove=e=>{hover=slotAtEvent(e);};
+cv.onmouseleave=()=>{hover=-1;};
+function updatePreview(){
+ let html='';
+ const s=slots[selected];
+ if(s&&s.wiz&&!WIZ[s.wiz.type].merged){
+  const ps=partnersOf(selected),a=WIZ[s.wiz.type];
+  if(!ps.length)html='אין שותף מיזוג כרגע — זמן קוסם בסיסי נוסף. טווח '+a.name+': '+resultRange(s,s.wiz.type).toFixed(1);
+  else if(ps.includes(hover)){
+   const o=slots[hover],b=WIZ[o.wiz.type],type=mergeResult(s.wiz.type,o.wiz.type),w=WIZ[type];
+   html='🔮 <b>'+a.icon+' '+a.name+' + '+b.icon+' '+b.name+' ← '+w.icon+' '+w.name+'</b> · עלות 30🪙'+(gold<30?' (אין מספיק זהב!)':'')
+    +'<br>נזק '+w.dmg+' · קצב '+w.rate+'/שנ׳ · טווח '+resultRange(o,type).toFixed(1)
+    +' (היה '+resultRange(s,s.wiz.type).toFixed(1)+' + '+resultRange(o,o.wiz.type).toFixed(1)+')'
+    +'<br>'+MERGE_INFO[type]
+    +'<br>הקרבה: שני יורים ← אחד במשבצת השותף, משבצת '+a.name+' מתפנה. לחץ שוב לאישור המיזוג.';
+  }else{
+   const opts=[...new Set(ps.map(j=>mergeResult(s.wiz.type,slots[j].wiz.type)))]
+    .map(type=>WIZ[type].icon+' '+WIZ[type].name).join(' · ');
+   html='✨ שותפי מיזוג מודגשים בירוק ('+ps.length+') · תוצאות אפשריות: '+opts
+    +' · עלות 30🪙'+(gold<30?' (אין מספיק זהב)':'')+'<br>רחף מעל שותף לתצוגת תוצאה והקרבה לפני הלחיצה השנייה.';
+  }
+ }else if(s&&s.wiz)html=WIZ[s.wiz.type].icon+' '+WIZ[s.wiz.type].name+' ממוזג — לא מתמזג שוב · טווח '+resultRange(s,s.wiz.type).toFixed(1);
+ if(html!==previewCache){previewCache=html;$('preview').innerHTML=html;}
+}
 
 cv.onclick=e=>{
  const r=cv.getBoundingClientRect();
@@ -249,7 +290,14 @@ function draw(){
   else if(s.aff)ctx.fillText(AFF_ICON[s.aff],s.x,s.y);});
  if(selected>=0&&slots[selected].wiz){const s=slots[selected];
   ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;
-  ctx.beginPath();ctx.arc(s.x,s.y,rangeOf(s),0,7);ctx.stroke();}
+  ctx.beginPath();ctx.arc(s.x,s.y,rangeOf(s),0,7);ctx.stroke();
+  const pulse=27+Math.sin(performance.now()/220)*3;
+  for(const j of partnersOf(selected)){const o=slots[j],type=mergeResult(s.wiz.type,o.wiz.type);
+   ctx.strokeStyle=gold<30?'#ff8a8a':'#8be28b';ctx.lineWidth=j===hover?5:3;
+   ctx.beginPath();ctx.arc(o.x,o.y,j===hover?30:pulse,0,7);ctx.stroke();
+   ctx.font='15px serif';ctx.fillText(WIZ[type].icon,o.x+20,o.y-20);ctx.font='20px serif';
+   if(j===hover){ctx.strokeStyle='rgba(139,226,139,.65)';ctx.lineWidth=2;ctx.setLineDash([6,5]);
+    ctx.beginPath();ctx.arc(o.x,o.y,resultRange(o,type)*TILE,0,7);ctx.stroke();ctx.setLineDash([]);}}}
  for(const s of shots){ctx.strokeStyle=s.color;ctx.lineWidth=3;
   ctx.beginPath();ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);ctx.stroke();}
  for(const e of enemies){const p=posAt(e.dist);e.x=p.x;e.y=p.y;
@@ -260,6 +308,7 @@ function draw(){
   ctx.fillText(e.frozen>0||globalFreeze>0?'🧊':ENEMY[e.type].icon,e.x,e.y);
   ctx.globalAlpha=1;ctx.fillStyle='#222';ctx.fillRect(e.x-16,e.y-24,32,5);
   ctx.fillStyle='#7be495';ctx.fillRect(e.x-16,e.y-24,32*Math.max(0,e.hp/e.maxHp),5);}
+ updatePreview();
  $('hud').textContent='❤️ '+lives+'   🪙 '+gold+'   🌊 גל '+wave+(waveActive?' (פעיל)':'')+
   '   הבא: '+waveDesc(wave+1)+(freezeCd>0?'   🧊 קירור '+Math.ceil(freezeCd):'');
  $('waveBtn').disabled=waveActive||over;
