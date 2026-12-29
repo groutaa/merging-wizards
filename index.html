@@ -11,7 +11,12 @@
  button:disabled{opacity:.4;cursor:default}.fire{background:#ff7a45}.ice{background:#7fd4ff}.bolt{background:#ffe066}
  .main{background:#8be28b}select{padding:7px;border-radius:8px}
  canvas{background:#242838;border-radius:12px;max-width:96vw;height:auto;touch-action:manipulation}
- #msg{min-height:22px;color:#ffe9a8}#preview{min-height:20px;font-size:14px;color:#c8f7c5;margin:2px auto;max-width:760px;line-height:1.5}#help{font-size:13px;opacity:.85;max-width:760px;margin:6px auto 16px;line-height:1.6}
+ #msg{min-height:22px;color:#ffe9a8}
+ #nextWave{max-width:760px;margin:6px auto;padding:8px 10px;background:#20263a;border:1px solid #3d435c;border-radius:10px;font-size:14px;line-height:1.7}
+ #nextWave .warn{color:#ffb3a0;font-weight:700}#nextWave .hint{color:#c8f7c5}
+ .chip{display:inline-block;margin:2px;padding:1px 8px;border-radius:999px;background:#31364d;border:2px solid #888;white-space:nowrap}
+ #legend{max-width:760px;margin:8px auto 2px;font-size:12.5px;line-height:1.9;opacity:.95}
+ #legend .chip{font-size:12.5px}#preview{min-height:20px;font-size:14px;color:#c8f7c5;margin:2px auto;max-width:760px;line-height:1.5}#help{font-size:13px;opacity:.85;max-width:760px;margin:6px auto 16px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -35,8 +40,10 @@
  </label>
 </div>
 <div id="preview"></div>
+<div id="nextWave"></div>
 <div id="msg">בחר משבצת ריקה וזמן קוסם, או פשוט זמן — ייכנס למשבצת הפנויה הראשונה.</div>
 <canvas id="game" width="720" height="480"></canvas>
+<div id="legend"></div>
 <div id="help">
  <b>מיזוג:</b> לחץ על קוסם בסיסי, ואז על קוסם בסיסי אחר — הם מתמזגים במשבצת השנייה תמורת 30 זהב.
  אש+אש=התפרצות · קרח+קרח=קיפאון · ברק+ברק=שרשרת · אש+קרח=אד · אש+ברק=פלזמה · קרח+ברק=ריסוק.<br>
@@ -84,15 +91,15 @@ const MERGE_INFO={
  plasma:'רווח: פרץ 45 למטרה · ויתור: הכי קצר ואטי',
  shatter:'רווח: +50% נגד מואט/קפוא · ויתור: תלוי בהכנת קרח'};
 const ENEMY={
- runner:{name:'רץ',icon:'🏃',hp:36,speed:1.4,reward:4,lives:1,color:'#e2e2e2'},
- swarm:{name:'נחיל',icon:'🐜',hp:14,speed:1.0,reward:2,lives:1,color:'#b8e986'},
- armored:{name:'משוריין',icon:'🛡️',hp:140,speed:.65,reward:10,lives:2,armor:3,color:'#9aa7b8'},
- healer:{name:'מרפא',icon:'✚',hp:80,speed:.8,reward:12,lives:1,color:'#7be495'},
- flyer:{name:'מעופף',icon:'🦇',hp:50,speed:1.1,reward:7,lives:1,fly:1,color:'#c39bff'},
- splitter:{name:'מתפצל',icon:'🫧',hp:70,speed:.9,reward:6,lives:1,color:'#6fe3c1'},
- regen:{name:'מתחדש',icon:'♻️',hp:110,speed:.85,reward:11,lives:1,color:'#5fd35f'},
- cloaked:{name:'מוסווה',icon:'👻',hp:60,speed:1.2,reward:9,lives:1,cloak:1,color:'#cfd8ff'},
- boss:{name:'בוס',icon:'👹',hp:1800,speed:.45,reward:150,lives:5,armor:4,color:'#ff5a5a'}};
+ runner:{name:'רץ',icon:'🏃',hp:36,speed:1.4,reward:4,lives:1,color:'#f5f5f5',r:15,trait:'מהיר',badge:'💨',counter:'קרח / קיפאון להאטה'},
+ swarm:{name:'נחיל',icon:'🐜',hp:14,speed:1.0,reward:2,lives:1,color:'#b8e986',r:11,trait:'רבים וחלשים',badge:'🐜',counter:'התפרצות / שרשרת (אזורי)'},
+ armored:{name:'משוריין',icon:'🛡️',hp:140,speed:.65,reward:10,lives:2,armor:3,color:'#9aa7b8',r:17,trait:'שריון 3',badge:'🛡️',counter:'מכות גדולות: פלזמה / ריסוק'},
+ healer:{name:'מרפא',icon:'✚',hp:80,speed:.8,reward:12,lives:1,color:'#7be495',r:15,trait:'מרפא סביבו',badge:'💚',counter:'להרוג ראשון: פלזמה / מיקוד'},
+ flyer:{name:'מעופף',icon:'🦇',hp:50,speed:1.1,reward:7,lives:1,fly:1,color:'#c39bff',r:14,trait:'מעופף',badge:'🪽',counter:'ברק / שרשרת — התפרצות מפספסת'},
+ splitter:{name:'מתפצל',icon:'🫧',hp:70,speed:.9,reward:6,lives:1,color:'#6fe3c1',r:16,trait:'מתפצל ל־2 נחיל',badge:'🫧',counter:'נזק אזורי מוכן מאחוריו'},
+ regen:{name:'מתחדש',icon:'♻️',hp:110,speed:.85,reward:11,lives:1,color:'#5fd35f',r:16,trait:'מתחדש אם לא בוער',badge:'♻️',counter:'שריפה: אש / אד'},
+ cloaked:{name:'מוסווה',icon:'👻',hp:60,speed:1.2,reward:9,lives:1,cloak:1,color:'#cfd8ff',r:15,trait:'מוסווה',badge:'🌫️',counter:'אד / שרשרת חושפים אותו'},
+ boss:{name:'בוס',icon:'👹',hp:1800,speed:.45,reward:150,lives:5,armor:4,color:'#ff5a5a',r:25,trait:'בוס · שריון 4 · עמיד האטה',badge:'👑',counter:'האטה+ריסוק, להרוג מרפאים קודם'}};
 // גלים 1–20: [סוג,כמות,מרווח שניות]
 const WAVES=[null,
  [['runner',8,.9]],[['runner',12,.8]],[['swarm',20,.45]],
@@ -112,8 +119,36 @@ let slots=SLOT_DEFS.map(([c,r,aff])=>({c,r,aff,x:(c+.5)*TILE,y:(r+.5)*TILE,wiz:n
 let enemies=[],shots=[],queue=[],spawnTimer=0,waveActive=false,selected=-1,hover=-1,freezeCd=0,globalFreeze=0,previewCache='';
 const $=id=>document.getElementById(id);
 function msg(t){$('msg').textContent=t;}
+function waveComp(n){return n<=20?WAVES[n]:
+ [['runner',16,.4],['armored',6,.9],['flyer',8,.6],['regen',5,.9],['cloaked',8,.6],['healer',2,1.4]];}
 function waveDesc(n){if(n>20)return'אינסוף — הכול מעורב, חזק יותר';
  return WAVES[n].map(([t,c])=>c+' '+ENEMY[t].name).join(' + ');}
+function firstSeen(type){for(let n=1;n<=20;n++)if(WAVES[n].some(([t])=>t===type))return n;return 99;}
+let nextCache='';
+function updateNextWave(){
+ const n=wave+1,comp=waveComp(n);
+ const byType={};for(const[t,c]of comp)byType[t]=(byType[t]||0)+c;
+ const hpMul=Math.pow(1.07,n-1),rewMul=Math.pow(1.03,n-1);
+ let total=0,hp=0,rew=0,livesThreat=0;
+ const chips=Object.entries(byType).map(([t,c])=>{const e=ENEMY[t];total+=c;
+  hp+=c*e.hp*hpMul*(t==='boss'&&n>=20?6500/1800:1);rew+=c*Math.round(e.reward*rewMul);
+  livesThreat+=c*e.lives;
+  const isNew=firstSeen(t)===n;
+  return '<span class="chip" style="border-color:'+e.color+'">'+e.icon+' '+c+'× '+e.name
+   +' · '+e.badge+' '+e.trait+(isNew?' · <b>חדש!</b>':'')+'</span>';}).join(' ');
+ const counters=[...new Set(Object.keys(byType).map(t=>ENEMY[t].counter))];
+ const boss=byType.boss?' <span class="warn">⚠️ גל בוס!</span>':'';
+ const active=waveActive?' · <span class="warn">גל '+wave+' פעיל: '+queue.length+' בתור, '+enemies.length+' על המסלול</span>':'';
+ const html='<b>🌊 הגל הבא: '+n+(n>20?' (אינסוף)':'')+'</b>'+boss+active
+  +'<br>'+chips
+  +'<br>סה״כ '+total+' אויבים · ❤️ HP כולל ≈ '+Math.round(hp).toLocaleString('he-IL')
+  +' · 🪙 תגמול ≈ '+rew+' · 💔 איום לחיים: '+livesThreat
+  +(byType.splitter?' · 🫧 מתפצלים יוסיפו '+(byType.splitter*2)+' נחיל':'')
+  +'<br><span class="hint">מענים: '+counters.join(' · ')+'</span>';
+ if(html!==nextCache){nextCache=html;$('nextWave').innerHTML=html;}
+}
+$('legend').innerHTML='<b>מקרא אויבים:</b> '+Object.values(ENEMY).map(e=>
+ '<span class="chip" style="border-color:'+e.color+'">'+e.icon+' '+e.name+' · '+e.badge+' '+e.trait+'</span>').join(' ');
 
 function summon(type,cost){
  if(over)return;
@@ -135,7 +170,7 @@ $('waveBtn').onclick=startWave;
 function startWave(){
  if(waveActive||over)return;
  wave++;waveActive=true;queue=[];
- const comp=wave<=20?WAVES[wave]:[['runner',16,.4],['armored',6,.9],['flyer',8,.6],['regen',5,.9],['cloaked',8,.6],['healer',2,1.4]];
+ const comp=waveComp(wave);
  for(const[t,c,gap]of comp)for(let i=0;i<c;i++)queue.push({type:t,gap});
  spawnTimer=0;msg('גל '+wave+': '+waveDesc(wave));}
 function spawn(type,dist){
@@ -301,13 +336,51 @@ function draw(){
  for(const s of shots){ctx.strokeStyle=s.color;ctx.lineWidth=3;
   ctx.beginPath();ctx.moveTo(s.x1,s.y1);ctx.lineTo(s.x2,s.y2);ctx.stroke();}
  for(const e of enemies){const p=posAt(e.dist);e.x=p.x;e.y=p.y;
-  const hidden=ENEMY[e.type].cloak&&e.revealed<=0;
-  ctx.globalAlpha=hidden?.35:1;
-  ctx.fillStyle=ENEMY[e.type].color;ctx.beginPath();
-  ctx.arc(e.x,e.y,e.type==='boss'?24:16,0,7);ctx.fill();
-  ctx.fillText(e.frozen>0||globalFreeze>0?'🧊':ENEMY[e.type].icon,e.x,e.y);
-  ctx.globalAlpha=1;ctx.fillStyle='#222';ctx.fillRect(e.x-16,e.y-24,32,5);
-  ctx.fillStyle='#7be495';ctx.fillRect(e.x-16,e.y-24,32*Math.max(0,e.hp/e.maxHp),5);}
+  const def=ENEMY[e.type],hidden=def.cloak&&e.revealed<=0,r=def.r||16,now=performance.now();
+  if(def.fly){ctx.globalAlpha=.3;ctx.fillStyle='#000';ctx.beginPath();
+   ctx.ellipse(e.x,e.y+18,r*.9,r*.35,0,0,7);ctx.fill();ctx.globalAlpha=1;
+   const flap=Math.sin(now/90+e.dist*4)*5;ctx.strokeStyle=def.color;ctx.lineWidth=3;
+   ctx.beginPath();ctx.moveTo(e.x-r,e.y);ctx.quadraticCurveTo(e.x-r-9,e.y-8-flap,e.x-r-14,e.y+2);
+   ctx.moveTo(e.x+r,e.y);ctx.quadraticCurveTo(e.x+r+9,e.y-8-flap,e.x+r+14,e.y+2);ctx.stroke();}
+  if(e.type==='healer'){ctx.strokeStyle='rgba(123,228,149,.18)';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(e.x,e.y,TILE*1.5,0,7);ctx.stroke();}
+  ctx.globalAlpha=hidden?.35:1;ctx.fillStyle=def.color;ctx.strokeStyle='#14161f';ctx.lineWidth=2;
+  ctx.beginPath();
+  if(e.type==='armored'||e.type==='boss'){const sides=e.type==='boss'?8:6;
+   for(let k=0;k<sides;k++){const a=k/sides*Math.PI*2-Math.PI/2,rr=r*(e.type==='boss'&&k%2? .82:1);
+    k?ctx.lineTo(e.x+Math.cos(a)*rr,e.y+Math.sin(a)*rr):ctx.moveTo(e.x+Math.cos(a)*rr,e.y+Math.sin(a)*rr);}
+   ctx.closePath();}
+  else if(e.type==='splitter'){ctx.arc(e.x-r*.42,e.y,r*.72,0,7);ctx.moveTo(e.x+r*1.14,e.y);ctx.arc(e.x+r*.42,e.y,r*.72,0,7);}
+  else ctx.arc(e.x,e.y,r,0,7);
+  ctx.fill();ctx.stroke();
+  if(hidden){ctx.strokeStyle='rgba(255,255,255,.8)';ctx.setLineDash([4,4]);ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(e.x,e.y,r+4,0,7);ctx.stroke();ctx.setLineDash([]);}
+  if(e.type==='regen'&&e.burnT<=0){ctx.strokeStyle='#d6ffd6';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(e.x,e.y,r+4,now/300,now/300+4.2);ctx.stroke();}
+  if(e.type==='healer'){ctx.strokeStyle='#eaffea';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(e.x,e.y,r+3+Math.sin(now/250)*1.5,0,7);ctx.stroke();}
+  if(e.type==='runner'){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;
+   for(const dy of[-6,0,6]){ctx.beginPath();ctx.moveTo(e.x-r-11,e.y+dy);ctx.lineTo(e.x-r-3,e.y+dy);ctx.stroke();}}
+  ctx.font=(e.type==='boss'?24:e.type==='swarm'?13:17)+'px serif';
+  ctx.fillText(e.frozen>0||globalFreeze>0?'🧊':def.icon,e.x,e.y);
+  ctx.globalAlpha=1;
+  // trait badge pill (special traits; swarm/runner read via size/speed-lines + legend)
+  if(e.type!=='swarm'&&e.type!=='runner'){
+   const label=def.badge+' '+def.trait;ctx.font='10px sans-serif';
+   const w=ctx.measureText(label).width+10;
+   ctx.fillStyle='rgba(16,18,28,.88)';ctx.strokeStyle=def.color;ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.roundRect(e.x-w/2,e.y+r+3,w,15,7);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#fff';ctx.fillText(label,e.x,e.y+r+11);}
+  const status=(e.slowT>0&&e.frozen<=0?'❄️':'')+(e.burnT>0?'🔥':'')
+   +(def.cloak&&e.revealed>0?'👁️':'')+(e.immune>0&&e.frozen<=0?'🛡️':'');
+  if(status){ctx.font='11px serif';ctx.fillText(status,e.x,e.y-r-13);}
+  const bw=e.type==='boss'?52:34;
+  ctx.fillStyle='#222';ctx.fillRect(e.x-bw/2,e.y-r-9,bw,5);
+  ctx.fillStyle=e.hp/e.maxHp>.35?'#7be495':'#ff8a8a';
+  ctx.fillRect(e.x-bw/2,e.y-r-9,bw*Math.max(0,e.hp/e.maxHp),5);
+  if(e.type==='boss'||e.type==='armored'){ctx.font='bold 10px sans-serif';ctx.fillStyle='#fff';
+   ctx.fillText(Math.ceil(e.hp)+'',e.x,e.y+r+30);}}
+ updateNextWave();
  updatePreview();
  $('hud').textContent='❤️ '+lives+'   🪙 '+gold+'   🌊 גל '+wave+(waveActive?' (פעיל)':'')+
   '   הבא: '+waveDesc(wave+1)+(freezeCd>0?'   🧊 קירור '+Math.ceil(freezeCd):'');
